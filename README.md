@@ -1,0 +1,50 @@
+# dsh-env-init
+
+DSH 与项目的环境初始化仓库：装哪些 skill、有哪些与项目无关的通用脚本。
+目标是"换一台机器、开一个新项目，照这个仓库就能恢复需要的部分"。
+
+## 项目内容全览
+
+### Skills（`dsh/skills/`）
+
+| Skill | 安装位置 | 来源 | 做什么 |
+| --- | --- | --- | --- |
+| [`grilling`](dsh/skills/grilling/SKILL.md) | **全局**（`~/.dsh/skills/`） | [mattpocock/skills](https://github.com/mattpocock/skills) | **业务需求澄清**：设计树 + 轮次前沿批量提问、每题带推荐答案，拷问到共同理解；事实自己查、只把决策交给用户。racing-code 的需求澄清阶段会触发它 |
+| [`ui-ux-pro-max`](dsh/skills/ui-ux-pro-max/SKILL.md) | **全局**（`~/.dsh/skills/`） | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT，已 vendor 含 LICENSE） | **UI/视觉设计决策**：79 种风格、192 套产品配色与推理画像、74 组字体、119 条 UX 规则、25 种图表、22 种技术栈，附 CSV 数据与 `scripts/search.py` 检索（需 `python3`）。做界面选型、配色、排版、图表前查它，避免凭感觉拍风格 |
+| [`racing-code`](dsh/skills/racing-code/SKILL.md) | **项目级**（`<项目根>/.dsh/skills/`，按需） | 本项目维护 | 多模型同题并行（lane + git worktree 隔离）+ CR 评审闭环。默认模板：需求澄清（含工作空间）→ 技术设计定契约 → **测试赛道与实现赛道并行**（测试由独立 subagent 写，互不参考）→ CR 与用户意见合并为同一子会话节点 → 回边复用原会话。含简单/复杂分流规则。**不是默认 skill**——每个项目开发流程不同，只在要走 racing 流程的项目里装 |
+| [`reactor-guidelines`](dsh/skills/reactor-guidelines/SKILL.md) | **项目级**（`<项目根>/.dsh/skills/`，按需） | 移自 QuantTrade 0.4.x | **Reactor 响应式编码规范**（Java / Spring WebFlux）：Mono/Flux 何时加 `.cache()`、避免 `flatMap`（用 map/zipWith/then 替代）、Mono 参数跨层直传、`BomEnumModel.fillModel`、`boundedElastic` 调度与入口/网络边界两条 offload 硬规则、流程图驱动 Orchestrator、Mockito 未 stub 返回空流。**不是默认 skill**——只在 Reactor/WebFlux 项目里装，示例类名按项目对应关系替换 |
+
+```bash
+# 全局 skill
+cp -r dsh/skills/grilling ~/.dsh/skills/
+cp -r dsh/skills/ui-ux-pro-max ~/.dsh/skills/
+
+# 项目级 skill（按项目按需）：在目标项目根执行
+mkdir -p .dsh/skills
+cp -r <repo>/dsh/skills/racing-code .dsh/skills/          # 走 racing 流程的项目
+cp -r <repo>/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项目
+```
+
+### 通用脚本（`scripts/`）
+
+| 脚本 | 做什么 |
+| --- | --- |
+| [`init-worktrees.sh`](scripts/init-worktrees.sh) | 初始化 git worktree 目录布局（`.bare` + `worktrees/<分支>`）。支持 URL/本地仓库、`目录名:分支名`、`--add` 追加、幂等 |
+| [`probe-model.sh`](scripts/probe-model.sh) | 探测任意 LLM provider 的模型可用性：读 DSH settings 的 `llm-pi-ai.providers` 全量/按 provider/按模型探测，或 `--base-url` 探任意 OpenAI 兼容端点。key 自动从环境变量或运行中 dsh 进程解析；支持 provider `headers`（`{{session}}` 替换），opencode.ai 端点自动注入 `x-opencode-session` |
+| [`dsh-pair.sh`](scripts/dsh-pair.sh) | 在运行 DSH 的同一台机器/同一用户下列出、批准、拒绝 DSH 设备配对请求（纯 Bash）：交互 REPL（`list` / `allow <编号\|码>` / `deny <编号\|码>` / `quit`）或一次性 `list\|allow\|deny`。编号取自最近一次 `list`（如 `allow 1`），有新请求时重新 `list` 刷新。用 `~/.dsh/.credentials.yaml` 自签 v1 Cookie，无需 token；依赖系统自带的 bash/curl/openssl/awk/sed，不需要 node 或 jq。`DSH_BASE` / `DSH_HOME` 可覆盖默认值。退出码 0 成功、1 编号/码不存在、过期或不可用、2 用法错误 |
+
+**用法以脚本自身为准**：`scripts/<name>.sh --help`（即脚本文档头注释），README 不重复维护，避免两边不一致。
+
+### 文档
+
+| 文档 | 做什么 |
+| --- | --- |
+| [README.md](README.md) | 本文档：内容全览 |
+| [docs/dsh-init.md](docs/dsh-init.md) | **DSH 初始化手册**：第三方插件清单（含跨机委托 `dsh-session-guild`）、skills、LLM 配置、patch 偏好、验证清单——新机器交给 DSH 执行即可 |
+| [docs/model-pricing.md](docs/model-pricing.md) | 当前 DSH 在用的 9 个模型价格与上下文（opencode-go / opencode 免费档 / kilo，以 models.dev 为准） |
+
+## 新机器初始化
+
+装好 DSH 并 clone 本仓库后，**让 DSH 读取 [docs/dsh-init.md](docs/dsh-init.md) 并按其执行**：
+装第三方插件 → 装 skills → （可选）项目级 skill（racing-code / reactor-guidelines）→ （可选）LLM provider 与 patch 偏好 → 按手册 §5 验证。
+手册即事实源（插件清单、版本、配置块都在里面），本 README 不重复维护。
