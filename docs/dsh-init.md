@@ -29,7 +29,7 @@
 | `@godchen520/dsh-web-search-bing@1.2.3` | 免费 Bing 搜索提供方（无需 API key、不占 LLM 搜索额度） |
 | `@michengai/dsh-archive-manager@1.2.7` | 会话归档/恢复/收藏/永久删除与日志诊断 |
 | `dsh-mermaid@0.4.4` | 渲染 Mermaid 代码块（图/代码切换） |
-| `dsh-t3-model-picker@1.1.0` | 模型选择器（provider 栏、搜索、收藏、快捷键） |
+| `dsh-button@1.6.0` | 输入框快捷按钮：把常用提示词存成按钮，点击发送或填入草稿；支持菜单下拉（1–8 项）与每侧超过 6 个自动折叠 |
 
 **可选**（按条件装）：
 
@@ -38,13 +38,14 @@
 | `dsh-opencode-session@^0.1.1` | **使用 OpenCode / OpenCode Go provider 时**：自动补稳定的 `x-opencode-session` 头，否则请求 400 `MissingSessionID`；不用 opencode 系 provider 就跳过 |
 | `dsh-proxy-trust@0.1.1` | **DSH 跑在反向代理（nginx 等）后面时**：信任控制与登录分工；直接本机访问则跳过 |
 
-### 1.2 自研插件（直接从 GitHub 安装）
+### 1.2 自研 / fork 插件（直接从 GitHub 安装）
 
 无需手动 clone/link：`install_bundle` 的 `target` 直接写 GitHub 地址即可（支持
 `github:owner/repo[#分支]`、`git@github.com:owner/repo.git`、`https://github.com/owner/repo.git`）。
 
 | 插件 | 安装标识 | 说明 |
 | --- | --- | --- |
+| `dsh-t3-model-picker`（fork） | `github:hanbernate/dsh-t3-model-picker#fix/models-catalog-remote` | 暂时改用 fork 仓库的 `fix/models-catalog-remote` 分支（含模型目录读取修复）；上游合并后可按需切回 npm 版。包在仓库根 |
 | `dsh-save-button` | `github:hanbernate/dsh-save-button` | 默认分支，包在仓库根 |
 | `dsh-session-guild` | `github:hanbernate/dsh-session-guild#0.0.x` | 固定 `0.0.x` 分支；当前 **0.1.0 public beta**，含跨机 `peers`；要求 DSH ≥ 0.1.5-rc.1，包在仓库根 |
 
@@ -219,7 +220,7 @@ cp -r "$REPO"/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项
 
 ## 5. 验证清单
 
-1. `plugin_manager` `list_bundles` → §1 必装的 7 个（5 个 npm + 2 个自研）均 `installed: true`；
+1. `plugin_manager` `list_bundles` → §1 必装的 8 个（5 个 npm + 3 个 GitHub 安装：fork 的 t3 picker + 2 个自研）均 `installed: true`；
    可选的 2 个（`dsh-opencode-session`、`dsh-proxy-trust`）按 §1.1 条件决定是否在列
 2. 配了跨机（§4.1）时：`guild_list_workspaces` 的 `peers[]` 无 `ok: false`，远端项带 `ref`；
    `guild_publish_quest` 能按 `<peerId>/<workspaceId>` 发布
