@@ -67,12 +67,14 @@
 ```bash
 cp -r "$REPO"/dsh/skills/grilling ~/.dsh/skills/
 cp -r "$REPO"/dsh/skills/ui-ux-pro-max ~/.dsh/skills/
+cp -r "$REPO"/dsh/skills/dsh-plugin-work-in-test-checkout ~/.dsh/skills/
 ```
 
 | Skill | 作用 |
 | --- | --- |
 | `grilling` | 业务需求澄清：设计树 + 轮次前沿批量提问、每题带推荐答案，拷问到共同理解；事实自己查、只把决策交给用户 |
 | `ui-ux-pro-max` | UI/视觉设计决策：风格、配色、字体、图表、UX 规则的可检索数据集（79 风格 / 192 产品画像 / 192 配色 / 74 字体对 / 119 UX 规则 / 25 图表 / 22 技术栈），用 `scripts/search.py` 按关键词查；挑界面风格、配色、排版、图表前先查它。上游 [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT），本仓库 vendor 全量数据并带 LICENSE，检索脚本需 `python3` |
+| `dsh-plugin-work-in-test-checkout` | 插件调试 / 兼容性验证：插件修改、构建、兼容性验证与 HMR 验证一律在独立测试 checkout（`DSH_TEST_CHECKOUT`）中进行，生产 checkout（`DSH_PROD_CHECKOUT`）只读参考；隔离 `DSH_HOME`、使用非生产端口启动实例，细则见该 skill。对应的可选初始化见 §2.3 |
 
 > `ui-ux-pro-max` 是上游全量副本，版本锚点 `main@9b553f6f`（2026-12-06 拉取）。升级时整目录替换并更新此锚点；跑过检索脚本会生成 `scripts/__pycache__/`，不要提交。
 
@@ -98,7 +100,41 @@ cp -r "$REPO"/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项
 > 项目自己的流程差异直接改**项目里那份 skill 副本或 `docs/racing-code.md`**，不影响其它项目；
 > reactor-guidelines 的类名/守卫测试同理，按项目改副本。
 
-验证：新会话的 skill 目录应出现 `grilling`、`ui-ux-pro-max`（这两个是全局）；`racing-code`、`reactor-guidelines` 只在装了它的项目里出现。
+验证：新会话的 skill 目录应出现 `grilling`、`ui-ux-pro-max`、`dsh-plugin-work-in-test-checkout`（这三个是全局）；`racing-code`、`reactor-guidelines` 只在装了它的项目里出现。
+
+### 2.3 插件调试用测试 checkout〔可选〕
+
+调试/修改 DSH 插件、验证插件兼容性或做 HMR 验证时，**不要**在当前服务使用的生产 checkout 上直接操作；按本 skill 的规则在独立的测试 checkout 中做（skill 见 §2.1 的 `dsh-plugin-work-in-test-checkout`）。
+
+先在 shell 中设置环境变量（未设置时使用下面的默认值；要长期生效可写进 shell 配置）：
+
+```bash
+export DSH_TEST_CHECKOUT="${DSH_TEST_CHECKOUT:-$HOME/deepseek-harness-test}"
+export DSH_PROD_CHECKOUT="${DSH_PROD_CHECKOUT:-$HOME/deepseek-harness}"
+export DSH_WEB_URL="${DSH_WEB_URL:-http://127.0.0.1:3080}"
+```
+
+| 变量 | 默认 | 用途 |
+| --- | --- | --- |
+| `DSH_TEST_CHECKOUT` | `$HOME/deepseek-harness-test` | 插件调试 / 兼容性验证用的独立测试 checkout（git worktree） |
+| `DSH_PROD_CHECKOUT` | `$HOME/deepseek-harness` | 生产 checkout，当前 DSH 服务（默认 `$DSH_WEB_URL`，即 3080）由它运行；只读参考 |
+| `DSH_WEB_URL` | `http://127.0.0.1:3080` | 当前生产 DSH Web 服务地址；用于确认服务状态，**不是**测试实例地址 |
+
+准备独立测试 checkout（`<tag-or-branch>` 换成与被测 DSH 版本对应的 tag 或分支）：
+
+```bash
+git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
+```
+
+也可以使用已有的测试 worktree；先确认 `$DSH_TEST_CHECKOUT` 不是 `$DSH_PROD_CHECKOUT`。
+
+规则（以 `dsh-plugin-work-in-test-checkout` skill 为准）：
+
+- 所有插件调试、修改、依赖安装、构建、兼容性验证与 HMR 验证都在 `$DSH_TEST_CHECKOUT` 内进行，产物和改动不写进生产 checkout。
+- 启动独立实例验证时，用 `DSH_HOME="$DSH_TEST_CHECKOUT/tmp/compat/<run-slug>/dsh-home"` 隔离 home，不要复用 `~/.dsh`。
+- 独立实例必须使用**非生产端口**（不是 3080），空闲端口用 `--port` 指定；验证后停掉实例、释放端口并清理当次的 `tmp/compat/<run-slug>/`。
+- 不改生产 checkout 与 `~/.dsh/profiles/*` 的配置，不向运行中的 3080 服务热注入、热加载或重启。
+- `hmr.root` 只指向测试 checkout 中插件的 `lib/`（不要指向生产 checkout 的路径）。
 
 ## 3. LLM provider 配置〔可选〕⚠️
 
@@ -224,11 +260,12 @@ cp -r "$REPO"/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项
    可选的 2 个（`dsh-opencode-session`、`dsh-proxy-trust`）按 §1.1 条件决定是否在列
 2. 配了跨机（§4.1）时：`guild_list_workspaces` 的 `peers[]` 无 `ok: false`，远端项带 `ref`；
    `guild_publish_quest` 能按 `<peerId>/<workspaceId>` 发布
-3. `ls ~/.dsh/skills/` → `grilling`、`ui-ux-pro-max` 存在；`racing-code`、`reactor-guidelines` 只在**装了它们的项目**里出现
+3. `ls ~/.dsh/skills/` → `grilling`、`ui-ux-pro-max`、`dsh-plugin-work-in-test-checkout` 存在；`racing-code`、`reactor-guidelines` 只在**装了它们的项目**里出现
    （检查该项目的 `.dsh/skills/racing-code/`、`.dsh/skills/reactor-guidelines/`），全局没有是对的
-4. `list_subagent_models` → kilo 2 条 + opencode-go 5 条授权路由（配了 §3 才有）
-5. `bash "$REPO"/scripts/probe-model.sh` → 全部 `OK`（配了 §3 才跑）
-6. 新开一个会话确认插件与 skill 生效（已有会话保持旧 revision）
+4. 配了 §2.3 时：`echo "$DSH_TEST_CHECKOUT"` 指向独立测试 checkout（不是生产 checkout），且生产 checkout 与 3080 服务未被改动（`git -C "$DSH_PROD_CHECKOUT" status --short` 无本任务改动、`$DSH_WEB_URL` 仍正常响应）
+5. `list_subagent_models` → kilo 2 条 + opencode-go 5 条授权路由（配了 §3 才有）
+6. `bash "$REPO"/scripts/probe-model.sh` → 全部 `OK`（配了 §3 才跑）
+7. 新开一个会话确认插件与 skill 生效（已有会话保持旧 revision）
 
 ## 6. 与本仓库的对应关系
 
@@ -236,6 +273,7 @@ cp -r "$REPO"/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项
 | --- | --- |
 | §1 插件清单 | 本手册（即事实源；版本变更时改这里） |
 | §2 skills | `dsh/skills/` |
+| §2.1 `dsh-plugin-work-in-test-checkout` / §2.3 测试 checkout 环境变量 | `dsh/skills/dsh-plugin-work-in-test-checkout/`（本项目维护）；变量默认值与隔离实例规则见该 skill |
 | §3 LLM 配置 | 本手册 + `docs/model-pricing.md`（价格/上下文） |
 | §4.1 跨机委托 | 本手册；协议与安全细节见插件包的 `docs/remote.md` |
 | §5 探测工具 | `scripts/probe-model.sh`（用法见 `--help`） |

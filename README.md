@@ -11,6 +11,7 @@ DSH 与项目的环境初始化仓库：装哪些 skill、有哪些与项目无�
 | --- | --- | --- | --- |
 | [`grilling`](dsh/skills/grilling/SKILL.md) | **全局**（`~/.dsh/skills/`） | [mattpocock/skills](https://github.com/mattpocock/skills) | **业务需求澄清**：设计树 + 轮次前沿批量提问、每题带推荐答案，拷问到共同理解；事实自己查、只把决策交给用户。racing-code 的需求澄清阶段会触发它 |
 | [`ui-ux-pro-max`](dsh/skills/ui-ux-pro-max/SKILL.md) | **全局**（`~/.dsh/skills/`） | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)（MIT，已 vendor 含 LICENSE） | **UI/视觉设计决策**：79 种风格、192 套产品配色与推理画像、74 组字体、119 条 UX 规则、25 种图表、22 种技术栈，附 CSV 数据与 `scripts/search.py` 检索（需 `python3`）。做界面选型、配色、排版、图表前查它，避免凭感觉拍风格 |
+| [`dsh-plugin-work-in-test-checkout`](dsh/skills/dsh-plugin-work-in-test-checkout/SKILL.md) | **全局**（`~/.dsh/skills/`） | 本项目维护 | **插件调试 / 兼容性验证**：使用独立测试 checkout（`DSH_TEST_CHECKOUT`，默认 `$HOME/deepseek-harness-test`），生产 checkout（`DSH_PROD_CHECKOUT`，默认 `$HOME/deepseek-harness`）只读参考；隔离 `DSH_HOME`、使用非生产端口启动实例，不改生产 checkout/profile、不向运行中的 3080 服务热注入/热加载/重启，`hmr.root` 只指向测试 checkout 中插件的 `lib/` |
 | [`racing-code`](dsh/skills/racing-code/SKILL.md) | **项目级**（`<项目根>/.dsh/skills/`，按需） | 本项目维护 | 多模型同题并行（lane + git worktree 隔离）+ CR 评审闭环。默认模板：需求澄清（含工作空间）→ 技术设计定契约 → **测试赛道与实现赛道并行**（测试由独立 subagent 写，互不参考）→ CR 与用户意见合并为同一子会话节点 → 回边复用原会话。含简单/复杂分流规则。**不是默认 skill**——每个项目开发流程不同，只在要走 racing 流程的项目里装 |
 | [`reactor-guidelines`](dsh/skills/reactor-guidelines/SKILL.md) | **项目级**（`<项目根>/.dsh/skills/`，按需） | 移自 QuantTrade 0.4.x | **Reactor 响应式编码规范**（Java / Spring WebFlux）：Mono/Flux 何时加 `.cache()`、避免 `flatMap`（用 map/zipWith/then 替代）、Mono 参数跨层直传、`BomEnumModel.fillModel`、`boundedElastic` 调度与入口/网络边界两条 offload 硬规则、流程图驱动 Orchestrator、Mockito 未 stub 返回空流。**不是默认 skill**——只在 Reactor/WebFlux 项目里装，示例类名按项目对应关系替换 |
 
@@ -18,6 +19,7 @@ DSH 与项目的环境初始化仓库：装哪些 skill、有哪些与项目无�
 # 全局 skill
 cp -r dsh/skills/grilling ~/.dsh/skills/
 cp -r dsh/skills/ui-ux-pro-max ~/.dsh/skills/
+cp -r dsh/skills/dsh-plugin-work-in-test-checkout ~/.dsh/skills/
 
 # 项目级 skill（按项目按需）：在目标项目根执行
 mkdir -p .dsh/skills
