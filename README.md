@@ -27,6 +27,12 @@ cp -r <repo>/dsh/skills/racing-code .dsh/skills/          # 走 racing 流程的
 cp -r <repo>/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项目
 ```
 
+### dsh-button 配置（`dsh/button/`）
+
+| 文件 | 做什么 |
+| --- | --- |
+| [`buttons.json`](dsh/button/buttons.json) | 输入框快捷按钮配置：右侧 `继续` + `commit&push`，左侧折叠菜单 `SPELLS`（6 条 xQc 风格提示词：`PROOF` / `NO OVERCOOK` / `LET IT COOK` / `YAP TO SPEC` / `REVIEW ONLY` / `HAND OFF`）。初始化时写入 `~/.dsh/dsh-button/buttons.json`，详见 [docs/dsh-init.md](docs/dsh-init.md) §1.3 |
+
 ### 通用脚本（`scripts/`）
 
 | 脚本 | 做什么 |

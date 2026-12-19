@@ -25,9 +25,9 @@
 
 | 安装标识 | 用途 |
 | --- | --- |
-| `dshmarket@1.73.11` | 可视化插件市场（浏览/搜索/一键装社区插件） |
+| `dshmarket@1.88.3` | 可视化插件市场（浏览/搜索/一键装社区插件）；旧版 1.73.11 的 peer 要求不含 0.3.x，DSH 0.3.0-rc.2 起须用 ≥1.88 |
 | `@godchen520/dsh-web-search-bing@1.2.3` | 免费 Bing 搜索提供方（无需 API key、不占 LLM 搜索额度） |
-| `@michengai/dsh-archive-manager@1.2.7` | 会话归档/恢复/收藏/永久删除与日志诊断 |
+| `@michengai/dsh-archive-manager@1.9.0` | 会话归档/恢复/收藏/永久删除与日志诊断；旧版 1.2.7 的 `engines.dsh <0.3.0`，0.3.x 须用 ≥1.9.0 |
 | `dsh-mermaid@0.4.4` | 渲染 Mermaid 代码块（图/代码切换） |
 | `dsh-button@1.6.0` | 输入框快捷按钮：把常用提示词存成按钮，点击发送或填入草稿；支持菜单下拉（1–8 项）与每侧超过 6 个自动折叠 |
 
@@ -36,7 +36,6 @@
 | 安装标识 | 何时装 |
 | --- | --- |
 | `dsh-opencode-session@^0.1.1` | **使用 OpenCode / OpenCode Go provider 时**：自动补稳定的 `x-opencode-session` 头，否则请求 400 `MissingSessionID`；不用 opencode 系 provider 就跳过 |
-| `dsh-proxy-trust@0.1.1` | **DSH 跑在反向代理（nginx 等）后面时**：信任控制与登录分工；直接本机访问则跳过 |
 
 ### 1.2 自研 / fork 插件（直接从 GitHub 安装）
 
@@ -59,6 +58,37 @@
 >
 > 本机（开发机）现为 `link:` 本地安装（改源码可热重载，见 §4 的 `hmr` 行）；
 > 新机器用上面的 GitHub spec 安装即可，不需要源码目录。
+
+### 1.3 dsh-button 快捷按钮配置
+
+装好 `dsh-button` 后用 `dsh_button` 工具（action: `save`）写入本仓库
+[`dsh/button/buttons.json`](../dsh/button/buttons.json) 的完整内容；也可以直接把该文件
+复制为 `~/.dsh/dsh-button/buttons.json`（含每侧的按钮表与 `hidden`/`presets` 段）。
+
+布局约定（六条 xQc 风格的「咒语」提示词，灵感见社区 xqc-skills / xqc-spellbook 仓库）：
+
+| 侧 | 按钮 | 形态 | 内容 |
+| --- | --- | --- | --- |
+| 右 | `继续` | 单按钮 | 发送「继续」 |
+| 右 | `commit&push` | 单按钮 | 提交并推送当前工作区改动 |
+| 左 | `SPELLS` | 菜单（6 项） | `PROOF` / `NO OVERCOOK` / `LET IT COOK` / `YAP TO SPEC` / `REVIEW ONLY` / `HAND OFF` |
+
+`SPELLS` 是左侧的折叠菜单按钮（**不要**把 6 条提示词拆成 6 个独立常驻按钮）：点主按钮发
+「继续」，悬停展开菜单，选一项发送对应提示词；每侧按钮少于 7 个时不会自动折叠，所以这里
+用手动菜单实现折叠。这些都是**全局共享**配置（写 `~/.dsh/dsh-button/buttons.json`，对所有
+会话生效），`dsh_button` 的 `set_options` 只影响单个会话、不要用它做初始化。
+
+六条提示词要点（原文在 `dsh/button/buttons.json`）：
+
+- `PROOF`：逐项验收并给证据，没跑的标 `NOT RUN`，不把单测过当成运行时没问题
+- `NO OVERCOOK`：守住范围，先做最小可用版本并验证，不顺手加功能/重构
+- `LET IT COOK`：开工前最多问一次（目标/验收/禁区/预算），之后自主做完并记 checkpoint
+- `YAP TO SPEC`：把零散多变的想法整理成可执行的规格，不把没说的当必须项
+- `REVIEW ONLY`：只审不改，按证据和影响排序，没找到问题就直说
+- `HAND OFF`：写干净交接（完成+证据、未完成、关键路径、决定、下一步）
+
+修改本仓库的 `buttons.json` 后，以后新机器按本节恢复即可；若要改文案，两个地方（本仓库与
+手动写入的 `~/.dsh/...`）都要同步。
 
 ## 2. 安装 skills
 
@@ -151,7 +181,6 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
         baseURL: https://api.kilo.ai/api/gateway
         headers:
           x-api-key: FREE
-          authorization: Bearer
         models:
           - id: openrouter/free
             contextWindow: 200000
@@ -168,7 +197,7 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
           - id: mimo-v2.6-pro
           - id: glm-5.3-flash
           - id: qwen3.8-flash
-          - id: longcat-2.5-free
+          - id: longcat-2.5
           - id: hy4-flash
 - id: subagent-model-selection-settings
   name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings'
@@ -203,7 +232,6 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
 | `plugin-market` | `indexes: [https://awesome-dsh-plugin.com/index.json]` | Discover 索引源 |
 | `locale` | `preference: zh` | 界面中文 |
 | `permission` | 三个 preset（read-only / workspace-write / danger-full-access），`defaultPreset: read-only` | 权限预设 |
-| `proxy-trust` | `skipAuth: true` | **机器相关**：仅反代部署（nginx 已负责登录） |
 | `session-guild` | `peers`（发起端）/ `control`（接收端） | **机器相关**：跨机委托，模板与注意事项见 §4.1；不跨机就**不加**这一行 |
 
 ### 4.1 跨机委托（`session-guild`）⚠️
@@ -257,21 +285,23 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
 ## 5. 验证清单
 
 1. `plugin_manager` `list_bundles` → §1 必装的 8 个（5 个 npm + 3 个 GitHub 安装：fork 的 t3 picker + 2 个自研）均 `installed: true`；
-   可选的 2 个（`dsh-opencode-session`、`dsh-proxy-trust`）按 §1.1 条件决定是否在列
-2. 配了跨机（§4.1）时：`guild_list_workspaces` 的 `peers[]` 无 `ok: false`，远端项带 `ref`；
+   可选的 1 个（`dsh-opencode-session`）按 §1.1 条件决定是否在列
+2. `dsh_button` `list` → 右侧 `继续`、`commit&push`，左侧 `SPELLS` 菜单含 6 项（与 §1.3 / `dsh/button/buttons.json` 一致）
+3. 配了跨机（§4.1）时：`guild_list_workspaces` 的 `peers[]` 无 `ok: false`，远端项带 `ref`；
    `guild_publish_quest` 能按 `<peerId>/<workspaceId>` 发布
-3. `ls ~/.dsh/skills/` → `grilling`、`ui-ux-pro-max`、`dsh-plugin-work-in-test-checkout` 存在；`racing-code`、`reactor-guidelines` 只在**装了它们的项目**里出现
+4. `ls ~/.dsh/skills/` → `grilling`、`ui-ux-pro-max`、`dsh-plugin-work-in-test-checkout` 存在；`racing-code`、`reactor-guidelines` 只在**装了它们的项目**里出现
    （检查该项目的 `.dsh/skills/racing-code/`、`.dsh/skills/reactor-guidelines/`），全局没有是对的
-4. 配了 §2.3 时：`echo "$DSH_TEST_CHECKOUT"` 指向独立测试 checkout（不是生产 checkout），且生产 checkout 与 3080 服务未被改动（`git -C "$DSH_PROD_CHECKOUT" status --short` 无本任务改动、`$DSH_WEB_URL` 仍正常响应）
-5. `list_subagent_models` → kilo 2 条 + opencode-go 5 条授权路由（配了 §3 才有）
-6. `bash "$REPO"/scripts/probe-model.sh` → 全部 `OK`（配了 §3 才跑）
-7. 新开一个会话确认插件与 skill 生效（已有会话保持旧 revision）
+5. 配了 §2.3 时：`echo "$DSH_TEST_CHECKOUT"` 指向独立测试 checkout（不是生产 checkout），且生产 checkout 与 3080 服务未被改动（`git -C "$DSH_PROD_CHECKOUT" status --short` 无本任务改动、`$DSH_WEB_URL` 仍正常响应）
+6. `list_subagent_models` → kilo 2 条 + opencode-go 5 条授权路由（配了 §3 才有）
+7. `bash "$REPO"/scripts/probe-model.sh` → 全部 `OK`（配了 §3 才跑）
+8. 新开一个会话确认插件与 skill 生效（已有会话保持旧 revision）
 
 ## 6. 与本仓库的对应关系
 
 | 步骤 | 仓库来源 |
 | --- | --- |
 | §1 插件清单 | 本手册（即事实源；版本变更时改这里） |
+| §1.3 dsh-button 配置 | `dsh/button/buttons.json`（写入 `~/.dsh/dsh-button/buttons.json`） |
 | §2 skills | `dsh/skills/` |
 | §2.1 `dsh-plugin-work-in-test-checkout` / §2.3 测试 checkout 环境变量 | `dsh/skills/dsh-plugin-work-in-test-checkout/`（本项目维护）；变量默认值与隔离实例规则见该 skill |
 | §3 LLM 配置 | 本手册 + `docs/model-pricing.md`（价格/上下文） |

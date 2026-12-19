@@ -1,0 +1,75 @@
+{
+  "buttons": [
+    {
+      "label": "继续",
+      "text": "继续",
+      "mode": "send",
+      "source": "static",
+      "style": "secondary",
+      "side": "right"
+    },
+    {
+      "label": "commit&push",
+      "text": "将当前工作区改动 commit 并 push 到远程分支",
+      "mode": "send",
+      "source": "static",
+      "style": "secondary",
+      "side": "right"
+    },
+    {
+      "label": "SPELLS",
+      "text": "继续",
+      "mode": "send",
+      "kind": "menu",
+      "items": [
+        {
+          "label": "PROOF",
+          "text": "Make no mistakes: verify every acceptance criterion with evidence — commands run, actual results, file paths. Don't just say \"fixed\"; mark anything you didn't run as NOT RUN and explain why. Passing unit tests is not proof of runtime behavior.",
+          "mode": "send"
+        },
+        {
+          "label": "NO OVERCOOK",
+          "text": "Don't overcook: stay inside the current scope, build the smallest working version first, and verify it runs. Don't add features, refactor, or expand the goal on your own. Validate a small slice first, then raise quality step by step.",
+          "mode": "send"
+        },
+        {
+          "label": "LET IT COOK",
+          "text": "Let it cook: confirm goal, done criteria, off-limits items, and budget/limits first (ask at most once), then work end to end. Decide reversible choices yourself and note the reasons; return only final results, evidence, or a real blocker.",
+          "mode": "send"
+        },
+        {
+          "label": "YAP TO SPEC",
+          "text": "Turn my scattered, changing comments into an executable spec/prompt: goal, constraints, acceptance criteria, explicit exclusions. Don't promote anything I didn't say into a must-have; list what's still uncertain.",
+          "mode": "send"
+        },
+        {
+          "label": "REVIEW ONLY",
+          "text": "Scold them (review only, no edits): find real defects backed by evidence, rank by impact, and for each give file/line, why it's wrong, and the smallest fix. If you find no issues, say so — don't pad the list.",
+          "mode": "send"
+        },
+        {
+          "label": "HAND OFF",
+          "text": "Fire yourself: write a clean handoff for the current work — what's done with evidence, what's unfinished, key file paths, decisions, and next steps — so the next session or subagent can pick up immediately.",
+          "mode": "send"
+        }
+      ],
+      "source": "static",
+      "style": "secondary",
+      "side": "left"
+    }
+  ],
+  "hidden": [
+    "continue"
+  ],
+  "presets": {
+    "continue": {
+      "label": "继续",
+      "text": "继续",
+      "mode": "send"
+    },
+    "resend": {
+      "label": "重发上一条",
+      "mode": "send"
+    }
+  }
+}
