@@ -106,7 +106,11 @@ else
   specs=("$@")
 
   if [ ! -d "$bare" ]; then
-    [ -e "$src" ] || die "源不存在: $src（本地路径或 git URL）"
+    # URL（scheme://、git@host:path、ssh://）交给 git clone 校验；本地路径才用 -e
+    case "$src" in
+      *://*|git@*:*|ssh://*) ;;
+      *) [ -e "$src" ] || die "源不存在: $src（本地路径或 git URL）" ;;
+    esac
     mkdir -p "$(abs "$dir")"
     echo "clone: $src → $bare"
     git clone --bare "$src" "$bare" || die "clone 失败"
