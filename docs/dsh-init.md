@@ -16,8 +16,9 @@
 ## 1. 安装第三方插件（非官方）
 
 官方 bundle（`@deepseek-ai/dsh-base`、`dsh-web-app`、`experimental-*`）随 DSH 安装自带，**不管理**。
-以下为需要安装的**非官方**插件，全部通过 `plugin_manager` `action: install_bundle` 安装
+以下为需要安装的**非官方**插件，插件全部通过 `plugin_manager` `action: install_bundle` 安装
 （`target` = 下表的安装标识；工具自己完成包安装与 profile 写入，不要手工改 profile 的 `package.json`）。
+语言服务器 `dsh-lsp-java` 不是 DSH 插件，用 npm 全局安装，见 §1.1。
 
 ### 1.1 npm 包
 
@@ -30,12 +31,22 @@
 | `@michengai/dsh-archive-manager@1.9.0` | 会话归档/恢复/收藏/永久删除与日志诊断；旧版 1.2.7 的 `engines.dsh <0.3.0`，0.3.x 须用 ≥1.9.0 |
 | `dsh-mermaid@0.4.4` | 渲染 Mermaid 代码块（图/代码切换） |
 | `dsh-button@1.6.0` | 输入框快捷按钮：把常用提示词存成按钮，点击发送或填入草稿；支持菜单下拉（1–8 项）与每侧超过 6 个自动折叠 |
+| `dsh-files-workbench@0.37.7` | 右侧栏「文件」工作台：固定文件树 + 原生预览、多标签/预览搜索/编辑；代码预览里 Cmd/Ctrl+点击标识符跳到定义（跨文件、Shift 点击新开标签）。Java 跳转需可选的 `dsh-lsp-java` |
 
 **可选**（按条件装）：
 
 | 安装标识 | 何时装 |
 | --- | --- |
 | `dsh-opencode-session@^0.1.1` | **使用 OpenCode / OpenCode Go provider 时**：自动补稳定的 `x-opencode-session` 头，否则请求 400 `MissingSessionID`；不用 opencode 系 provider 就跳过 |
+| `dsh-lsp-java@0.0.6` | **需要 Java 代码跳转时**：为 `dsh-files-workbench` 提供只读 Java 语言服务器（tree-sitter，定义/引用/实现/悬停）；**不是 DSH 插件**，不能用 `install_bundle` 安装，用下面的 npm 全局命令 |
+
+`dsh-lsp-java` 安装（可选，仅当要 Java 跳转时）：
+
+```bash
+npm install -g dsh-lsp-java@0.0.6
+```
+
+装好后 `dsh-files-workbench` 会在 `.java` 预览里自动探测并启动它；也可在预览缺少语言服务的提示里一键安装。其他语言的服务器（TypeScript/JavaScript/Python/PHP 等）由 `dsh-files-workbench` 在首次点击跳转时检测并提示安装。其跳转走 DSH `ctx.lsp`；官方 `@deepseek-ai/dsh-lsp` / `@deepseek-ai/dsh-lsp-stdio` 缺席时插件使用自带的 stdio 兜底。
 
 ### 1.2 自研 / fork 插件（直接从 GitHub 安装）
 
@@ -284,8 +295,9 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
 
 ## 5. 验证清单
 
-1. `plugin_manager` `list_bundles` → §1 必装的 8 个（5 个 npm + 3 个 GitHub 安装：fork 的 t3 picker + 2 个自研）均 `installed: true`；
-   可选的 1 个（`dsh-opencode-session`）按 §1.1 条件决定是否在列
+1. `plugin_manager` `list_bundles` → §1 必装的 9 个（6 个 npm + 3 个 GitHub 安装：fork 的 t3 picker + 2 个自研）均 `installed: true`；
+   可选的 `dsh-opencode-session` / `dsh-lsp-java` 按 §1.1 条件决定是否安装；选了 Java 跳转时用
+   `npm ls -g dsh-lsp-java` 验证 0.0.6（它不是 bundle，不在 `list_bundles` 中）
 2. `dsh_button` `list` → 右侧 `继续`、`commit&push`，左侧 `SPELLS` 菜单含 6 项（与 §1.3 / `dsh/button/buttons.json` 一致）
 3. 配了跨机（§4.1）时：`guild_list_workspaces` 的 `peers[]` 无 `ok: false`，远端项带 `ref`；
    `guild_publish_quest` 能按 `<peerId>/<workspaceId>` 发布
