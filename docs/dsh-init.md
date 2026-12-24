@@ -180,6 +180,13 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
 - 不改生产 checkout 与 `~/.dsh/profiles/*` 的配置，不向运行中的 3080 服务热注入、热加载或重启。
 - `hmr.root` 只指向测试 checkout 中插件的 `lib/`（不要指向生产 checkout 的路径）。
 
+### 2.4 临时脚本目录 `.script/`（项目默认约定）
+
+AI 运行过程中创建的一次性临时脚本（分析、调试、数据解析、检查工具等）统一放在**项目根目录的 `.script/`**，不要散落到源码目录、仓库根或 `/tmp`。该目录**默认不纳入版本控制**：
+
+- 仓库根 `.gitignore` 写入 `.script/`（本仓库已忽略）；新项目初始化时确保 `.gitignore` 含 `.script/`，并 `mkdir -p .script`。
+- 不要把 `.script/` 里的脚本 `git add` / 提交；需要长期复用的脚本先与用户确认，再移到 `scripts/` 等正式位置。
+
 ## 3. LLM provider 配置〔可选〕⚠️
 
 没有自定义 provider 时 DSH 仍可用 DeepSeek 账号登录；要接 OpenCode/Kilo 才需要本节。
@@ -319,6 +326,7 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
 | §1.3 dsh-button 配置 | `dsh/button/buttons.json`（写入 `~/.dsh/dsh-button/buttons.json`） |
 | §2 skills | `dsh/skills/` |
 | §2.1 `dsh-plugin-work-in-test-checkout` / §2.3 测试 checkout 环境变量 | `dsh/skills/dsh-plugin-work-in-test-checkout/`（本项目维护）；变量默认值与隔离实例规则见该 skill |
+| §2.4 临时脚本目录 `.script/` | 本手册；本仓库 `.gitignore` 忽略 `.script/` |
 | §3 LLM 配置 | 本手册 + `docs/model-pricing.md`（价格/上下文） |
 | §4.1 跨机委托 | 本手册；协议与安全细节见插件包的 `docs/remote.md` |
 | §5 探测工具 | `scripts/probe-model.sh`（用法见 `--help`） |

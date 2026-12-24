@@ -43,6 +43,10 @@ cp -r <repo>/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项�
 
 **用法以脚本自身为准**：`scripts/<name>.sh --help`（即脚本文档头注释），README 不重复维护，避免两边不一致。
 
+### 项目约定（`.script/`）
+
+AI 运行期间创建的一次性临时脚本统一放项目根目录的 `.script/`，默认不纳入版本控制。本仓库已用 `.gitignore` 忽略 `.script/`；新项目初始化时也要把 `.script/` 加入该项目的 `.gitignore`。详见 [docs/dsh-init.md](docs/dsh-init.md) §2.4。
+
 ### 文档
 
 | 文档 | 做什么 |
