@@ -31,7 +31,7 @@ cp -r <repo>/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项�
 
 | 文件 | 做什么 |
 | --- | --- |
-| [`buttons.json`](dsh/button/buttons.json) | 输入框快捷按钮配置：右侧 `继续` + `commit&push`，左侧折叠菜单 `SPELLS`（6 条 xQc 风格提示词：`PROOF` / `NO OVERCOOK` / `LET IT COOK` / `YAP TO SPEC` / `REVIEW ONLY` / `HAND OFF`）。初始化时写入 `~/.dsh/dsh-button/buttons.json`，详见 [docs/dsh-init.md](docs/dsh-init.md) §1.3 |
+| [`buttons.json`](dsh/button/buttons.json) | 输入框快捷按钮配置：右侧发送 `继续` + `给方案` + `再review`（「再列一下所有改动，我再review一次」）+ `push`，左侧折叠菜单 `SPELLS`（6 条 xQc 风格提示词：`PROOF` / `NO OVERCOOK` / `LET IT COOK` / `YAP TO SPEC` / `REVIEW ONLY` / `HAND OFF`）。初始化时写入 `~/.dsh/dsh-button/buttons.json`，详见 [docs/dsh-init.md](docs/dsh-init.md) §1.3 |
 
 ### 通用脚本（`scripts/`）
 

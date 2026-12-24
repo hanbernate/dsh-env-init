@@ -9,8 +9,24 @@
       "side": "right"
     },
     {
-      "label": "commit&push",
-      "text": "将当前工作区改动 commit 并 push 到远程分支",
+      "label": "给方案",
+      "text": "先不要做任何改动，先给出修改方案",
+      "mode": "send",
+      "source": "static",
+      "style": "secondary",
+      "side": "right"
+    },
+    {
+      "label": "再review",
+      "text": "再列一下所有改动，我再review一次",
+      "mode": "send",
+      "source": "static",
+      "style": "secondary",
+      "side": "right"
+    },
+    {
+      "label": "push",
+      "text": "检查当前 git 改动，整理成清晰的 commit 并 push 到当前分支的远程；提交信息说明改动内容。",
       "mode": "send",
       "source": "static",
       "style": "secondary",

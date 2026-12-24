@@ -80,13 +80,16 @@ npm install -g dsh-lsp-java@0.0.6
 
 | 侧 | 按钮 | 形态 | 内容 |
 | --- | --- | --- | --- |
-| 右 | `继续` | 单按钮 | 发送「继续」 |
-| 右 | `commit&push` | 单按钮 | 提交并推送当前工作区改动 |
+| 右 | `继续` | 单按钮（发送） | 发送「继续」 |
+| 右 | `给方案` | 单按钮（发送） | 发送「先不要做任何改动，先给出修改方案」 |
+| 右 | `再review` | 单按钮（发送） | 发送「再列一下所有改动，我再review一次」 |
+| 右 | `push` | 单按钮（发送） | 提交并推送当前工作区改动 |
 | 左 | `SPELLS` | 菜单（6 项） | `PROOF` / `NO OVERCOOK` / `LET IT COOK` / `YAP TO SPEC` / `REVIEW ONLY` / `HAND OFF` |
 
 `SPELLS` 是左侧的折叠菜单按钮（**不要**把 6 条提示词拆成 6 个独立常驻按钮）：点主按钮发
 「继续」，悬停展开菜单，选一项发送对应提示词；每侧按钮少于 7 个时不会自动折叠，所以这里
-用手动菜单实现折叠。这些都是**全局共享**配置（写 `~/.dsh/dsh-button/buttons.json`，对所有
+用手动菜单实现折叠。布局原则：发送类动作放右侧（浅底）、填入类/手动折叠菜单放左侧（描边 /
+菜单）；目前右侧 4 条发送按钮、左侧 1 个菜单。这些都是**全局共享**配置（写 `~/.dsh/dsh-button/buttons.json`，对所有
 会话生效），`dsh_button` 的 `set_options` 只影响单个会话、不要用它做初始化。
 
 六条提示词要点（原文在 `dsh/button/buttons.json`）：
@@ -298,7 +301,7 @@ git -C "$DSH_PROD_CHECKOUT" worktree add "$DSH_TEST_CHECKOUT" <tag-or-branch>
 1. `plugin_manager` `list_bundles` → §1 必装的 9 个（6 个 npm + 3 个 GitHub 安装：fork 的 t3 picker + 2 个自研）均 `installed: true`；
    可选的 `dsh-opencode-session` / `dsh-lsp-java` 按 §1.1 条件决定是否安装；选了 Java 跳转时用
    `npm ls -g dsh-lsp-java` 验证 0.0.6（它不是 bundle，不在 `list_bundles` 中）
-2. `dsh_button` `list` → 右侧 `继续`、`commit&push`，左侧 `SPELLS` 菜单含 6 项（与 §1.3 / `dsh/button/buttons.json` 一致）
+2. `dsh_button` `list` → 右侧 `继续`、`给方案`、`再review`、`push`，左侧 `SPELLS` 菜单含 6 项（与 §1.3 / `dsh/button/buttons.json` 一致）
 3. 配了跨机（§4.1）时：`guild_list_workspaces` 的 `peers[]` 无 `ok: false`，远端项带 `ref`；
    `guild_publish_quest` 能按 `<peerId>/<workspaceId>` 发布
 4. `ls ~/.dsh/skills/` → `grilling`、`ui-ux-pro-max`、`dsh-plugin-work-in-test-checkout` 存在；`racing-code`、`reactor-guidelines` 只在**装了它们的项目**里出现
