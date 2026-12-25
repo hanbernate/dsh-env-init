@@ -138,7 +138,7 @@ cp -r "$REPO"/dsh/skills/reactor-guidelines .dsh/skills/   # Reactor/WebFlux 项
 
 | Skill | 作用 |
 | --- | --- |
-| `racing-code` | 多模型同题并行（lane + git worktree）+ CR 评审闭环；起始模板是该 skill 的 `templates/racing-code.md`（bootstrap 复制到项目的 `docs/racing-code.md`，填项目配置实例化），默认流：需求澄清→技术设计把契约直接落源码→**契约冻结（显式用户关口，检查表 CF-1..CF-10）**→测试赛道与实现赛道并行→CR 子会话；需求澄清阶段触发 `grilling`。含主会话契约所有权、lane 只读契约、角色/模块边界、独立测试；契约是概念、由模型判断，不维护契约文件清单；阶段名/模型/路径/模块边界不硬编码。契约冻结是否保留显式关口的取舍见该 skill §2.3 |
+| `racing-code` | 多模型同题并行（lane + git worktree）+ CR 评审闭环；起始模板是该 skill 的 `templates/racing-code.md`（bootstrap 复制到项目的 `docs/racing-code.md`，填项目配置实例化），默认流：需求澄清→技术设计把契约直接落源码→**契约冻结（显式用户关口，检查表 CF-1..CF-10）**→测试赛道与实现赛道并行→CR 子会话；需求澄清阶段触发 `grilling`。已装 guild 插件（`dsh-workspace-guild` / `dsh-session-guild`）时，需要人和模型合作的阶段优先用 `guild_publish_commission` 发布委托而不是开 subagent，lane/commit 仍是 subagent。含主会话契约所有权、lane 只读契约、角色/模块边界、独立测试；契约是概念、由模型判断，不维护契约文件清单；阶段名/模型/路径/模块边界不硬编码。契约冻结是否保留显式关口的取舍见该 skill §2.3 |
 | `reactor-guidelines` | Reactor 响应式编码规范（Java / Spring WebFlux）：Mono/Flux 何时 `.cache()`、避免 `flatMap`（map/zipWith/then 替代）、Mono 参数跨层直传、`BomEnumModel.fillModel`、`boundedElastic` 调度 + 入口/网络边界两条 offload 硬规则、流程图驱动 Orchestrator、Mockito 未 stub 返回空流。移自 QuantTrade 0.4.x；示例类名（`GrindingOrder`、`BomEnumModel`、`quant-server` 守卫测试）是 QuantTrade 的，装到别的项目时在文件末尾追加「项目对应关系」一节做映射（guild-server-community 有先例），不要直接照抄类名 |
 
 > 项目自己的流程差异直接改**项目里那份 skill 副本或 `docs/racing-code.md`**，不影响其它项目；

@@ -7,7 +7,8 @@ description: 按「多模型同题并行 + CR 评审」的 racing 工作流干�
 
 **racing = 同一赛段，多个模型同时跑，各自一条赛道（lane）；CR 当裁判，把意见发回赛道改到通过为止。**
 
-整套流程用 DSH 原生工具执行：`subagent` / guild 子会话 / `ask_user_question` / `send_message` /
+整套流程用 DSH 原生工具执行：`subagent` / guild 委托（`guild_publish_commission` /
+`guild_append` / `job_output` / `guild_collect`）/ `ask_user_question` / `send_message` /
 git worktree。流程的唯一来源是项目里的 `docs/racing-code.md`——一张 mermaid
 流程图 + 一张模型表 + 一份项目配置，格式规范见本 skill §1；可实例化的起始文件是
 `templates/racing-code.md`（bootstrap 时复制到项目，见 §3）。
@@ -28,6 +29,12 @@ git worktree。流程的唯一来源是项目里的 `docs/racing-code.md`——�
 - 项目里**没有** `docs/racing-code.md` = 没有流程：**不要替项目发明阶段**；
   只有用户显式说「启动 racing-code」才走 bootstrap（§3）新建流程文件。
 - 文件里的图解析不了就停下，把出错行与原因报给用户，不要凭感觉执行。
+- **人和模型合作优先发布委托**：已安装 guild 插件（`dsh-workspace-guild`，包名通常为
+  `dsh-session-guild`；当前会话能看到 `guild_publish_commission` 工具）时，凡是需要人与模型
+  合作的阶段（阶段内会向用户提问、收用户裁决/关口，或用户要打开会话参与），**优先用
+  `guild_publish_commission` 发布委托，不要开 subagent**；聚焦、自包含、不需要人看过程的执行
+  阶段（如各 lane、commit）仍用 subagent。未安装 guild 插件时 `subsession` 路由不可用，协作阶段
+  回到当前会话执行，不降级成无法与人互动的 subagent。映射与委托纪律见 §4。
 
 ## 1. 流程文件速览
 
@@ -35,7 +42,7 @@ git worktree。流程的唯一来源是项目里的 `docs/racing-code.md`——�
 
 | 形状 | 类型 | 执行 |
 | --- | --- | --- |
-| `id["名称<br/>provider · model"]` | 阶段 | 委派 subagent；标签第二行（可选）是路由 |
+| `id["名称<br/>provider · model"]` | 阶段 | 按路由委派：需要人和模型合作且 guild 插件已装时发布委托，其余聚焦执行用 subagent（§4）；标签第二行（可选）是路由 |
 | `id{{"名称"}}` | 并行组（赛段） | 不是阶段：每条出边开一条 lane |
 | `id{"问题"}` | 判定 | 给建议与依据，**用户**判断（ask_user_question） |
 | `id(["名称"])` | 用户关口 | **用户**下结论；出边条件文字 = 选项 |
@@ -46,7 +53,8 @@ git worktree。流程的唯一来源是项目里的 `docs/racing-code.md`——�
   **回边必须带条件**；有回边时用 `%% entry: <id>` 指明入口。
 - 节点**首次声明**的先后 = 阶段顺序；图类型只支持 `flowchart TD|TB|LR|RL`（或 `graph …`）。
 - 模型表两个等价位置：图内标注（第二行 `provider · model` 或 `subsession`）> front-matter `models:`；
-  两处都没有 = 非 lane 阶段在当前会话直接执行，lane 用当前会话模型委派（会明确说出去）。
+  两处都没有 = 非 lane 阶段在当前会话直接执行，lane 用当前会话模型委派（会明确说出去）；
+  `subsession` 路由只能由 guild 插件承接，没有插件时按 §4 退回当前会话。
 - front-matter 护栏：`maxLanes`（默认 4）、`maxReviewRounds`（默认 2）、`maxStageRepeats`（默认 3）、
   `laneDir`（默认 `.worktrees`，`branch` = 目录即分支名）、`workBranch`（lane 分支前缀）。
 - `### <阶段 id>` 小节是该阶段的委派提示词骨架；其余正文是给人看的，不进执行上下文。
@@ -163,8 +171,10 @@ Markdown、口头结论或“设计阶段聊过”都只能做索引，不能代
    **与项目配置**；并确认是否保留**显式契约冻结用户关口**（默认保留，理由与替代条件见 §2.3）。
    改则重新预览，循环到确认。**介入 1 结束前不问任何模型问题**。
 3. **介入 2（逐节点选模型）**：按流程顺序（入口→出口，跳过并行组/判定/用户关口）**每节点一个问题**：
-   选项 = `session`（当前会话模型）+ 可用的 `provider/model` 路由；**赛道节点必选**；
-   CR 默认 `subsession`，并提示"避开与任一 lane 或**设计阶段（design）**相同的模型（自评偏好）"。
+   选项 = `session`（当前会话模型）+ `subsession`（仅已装 guild 插件时提供）+ 可用的 `provider/model`
+   路由；**赛道节点必选**；CR 默认 `subsession`，并提示"避开与任一 lane 或**设计阶段（design）**相同的
+   模型（自评偏好）"。**需要人和模型合作的非 lane 阶段**，用户选了 `provider/model` 也要说明：按 §4
+   会发布委托（带该模型），不会变成 subagent；没有 guild 插件时这类阶段只能选 `session`。
 4. **落盘**：两关都过才写 `docs/racing-code.md`（已存在则不覆盖，先问用户）：复制
    `templates/racing-code.md`，填入项目配置与阶段说明；在「契约冻结记录」留空表。
    若用户选择不要显式关口，写入替代确认方式（§2.3 的三条必须同时满足）。
@@ -176,13 +186,13 @@ Markdown、口头结论或“设计阶段聊过”都只能做索引，不能代
 
 | 流程元素 | DSH 原生做法 |
 | --- | --- |
-| 阶段，路由 `provider/model` | `subagent`（带 provider/model；description 见 §5 显示名约定） |
-| 阶段，路由 `subsession`（如 clarify / design / cr） | `guild_publish_quest`：**一律 `permission: read-only`**，quest 必须自包含（brief、需求/验收、上游产物、报告结构、关口归属）；回报用收集工具收，缺细节向该子会话追问。需要写文件时在该子会话内 `ask_user_question` 请求放权，不自行提权 |
+| 阶段，路由 `provider/model`，且**不需要用户参与**（聚焦、自包含） | `subagent`（带 provider/model；description 见 §5 显示名约定） |
+| 阶段，路由 `provider/model` / `subsession` / `auto`，且**需要人和模型合作**（会向用户提问、收用户裁决/关口，或用户要打开会话参与） | 已装 guild 插件时**优先发布委托**：`guild_publish_commission`（`provider/model` 路由带该模型；`subsession` 不另指定模型时沿用阶段说明的模型；`sandboxPermission: read-only` 起步）。委托必须自包含（brief、需求/验收、上游产物、路径与冻结基线、报告结构、关口归属）；**不要开 subagent**。回报用 `job_output`（`commission.jobId`）收，拿不到再用 `guild_collect`；缺细节用 `guild_append` 追加。需要写文件时在该委托会话里 `ask_user_question` 请求放权，不自行提权。没有 guild 插件时：`subsession` 不可用，协作阶段退回当前会话执行（`session`），不降级成 `subagent` |
 | 阶段，路由 `session` / 未声明 | 在当前会话直接执行（不委派） |
-| 阶段，路由 `auto` | 委派但不冻结路由：从 llm 目录 ∩ 白名单按声明顺序分配 |
-| lane | 永远委派（`session` = 子代理继承会话模型） |
+| 阶段，路由 `auto`，不需要用户参与 | 委派但不冻结路由：从 llm 目录 ∩ 白名单按声明顺序分配 |
+| lane | 永远委派（`session` = 子代理继承会话模型）；lane 是聚焦执行、无需人参与，仍用 `subagent`，除非项目流程文件明确要求用委托 |
 | 判定 / 用户关口 | `ask_user_question`：**必须**提问，出边文字 = 选项，**必须允许自由文本/人工意见**；提问前把完整材料发出来（问题清单逐条全文、diff 摘要、建议），不得替用户决定；结论原文写进回报。**CR 阶段的用户意见在该 CR 子会话内问**（见 §6 第 9 条），不拆成主会话的关口 |
-| 复盘轮 / 回边发回 | `send_message` 给该节点**原来的 continuable 子代理 / 子会话**（同一 worktree/分支/模型）；原会话不可续才退化为同 provider/model 新起（带上它自己的 diff 与本轮反馈） |
+| 复盘轮 / 回边发回 | 子代理用 `send_message` 给**原来的 continuable 子代理**；guild 委托用 `guild_append` 追加到原 `commissionId`（已归档先 `guild_resume`）；同一 worktree/分支/模型；原会话不可续才退化为同 provider/model 新起（带上它自己的 diff 与本轮反馈） |
 
 其它硬规则：
 
@@ -194,9 +204,16 @@ Markdown、口头结论或“设计阶段聊过”都只能做索引，不能代
 - **需求澄清阶段先 `grilling`**：流程进入第一个阶段（通常 `clarify`；老项目可能叫 `plan`，含 bootstrap 后的首次执行）时，
   先加载 `grilling` skill 对需求做拷问式澄清（设计树 + 轮次前沿、每题带推荐答案、事实自查不问用户），
   达成共同理解后再往下走；用户明确说跳过才免。澄清必须同时确认**涉及哪些工作空间**。
+- **人机协作优先发布委托**：装了 guild 插件时，需要人和模型合作的阶段（会 `ask_user_question`、
+  收用户裁决/关口，或用户要打开会话参与）**一律发布委托，不要开 subagent**；委托用
+  `guild_publish_commission`，`sandboxPermission: read-only` 起步，模型按该阶段路由带
+  `provider`/`model`。委托是异步的：发布后结束本回合，按回报 `jobId` 的通知继续，不轮询、不死等。
+  用户裁决已在委托会话内完成时，可在 commission 正文写明「用户已在本会话裁决，无需确认，直接
+  回报」，否则按插件默认先在该会话确认再回报；关口材料与裁决原文进回报。
 - **回边重跑一律复用原会话**：任何节点因回边被重跑（修订、完善约束、复盘轮）时，**复用该节点原来的
-  subagent / 子会话**（`send_message`，或往同一个 subsession 追加任务），把本轮反馈发给它；只有原会话
-  确实不可续时才新建，并在新提示词里带上它自己的产物与本轮反馈。**不要每轮新开 subagent/子会话。**
+  subagent / 委托会话**（subagent 用 `send_message`；guild 委托用 `guild_append` 追加到原
+  `commissionId`，已归档先 `guild_resume`），把本轮反馈发给它；只有原会话确实不可续时才新建，
+  并在新提示词里带上它自己的产物与本轮反馈。**不要每轮新开 subagent / 重新 `guild_publish_commission`。**
 - **同一条消息里把所有 lane 同时发起**（并行，**含写测试赛道**），不要排队；汇合点必须等**所有** lane 结束。
 - lane 子代理没有 cwd：提示词里写死 worktree **绝对路径**，bash 一律 `cd <worktree> && …`。
 - 子代理权限继承主会话且创建后不能加宽：发起前把主会话设到所需档位（能写对应 worktree）；
@@ -299,6 +316,8 @@ Markdown、口头结论或“设计阶段聊过”都只能做索引，不能代
 - **测试不能定义契约**：测试 lane 只按契约写测试，不修改生产代码/接口；冲突停下问用户。
 - 非 lane 节点结论一律由用户下；选项之外必须收自由文本；不得替用户拍板。
 - **CR 评审与用户意见在同一个 CR 子会话里完成**，不拆成主会话的多个关口节点。
+- **人机协作优先发布委托**：装了 guild 插件时，需要用户参与的阶段优先 `guild_publish_commission`，
+  不开 subagent；委托异步回报，按 `jobId` 收，不轮询；回边用 `guild_append` 复用原委托。
 - **任何回边重跑都复用原 subagent / 子会话**，不每轮新开。
 - **测试由独立的测试赛道（单独 subagent）写**，与实现赛道并行、互不参考；设计阶段只定接口契约，实现赛道不写测试。
 - **CR 未通过时把上一轮测试带进下一轮**：被点名的修订赛道拿到「反馈 + 上一轮测试」直接跑绿；测试本身有缺陷先由测试 subagent 修好再递。

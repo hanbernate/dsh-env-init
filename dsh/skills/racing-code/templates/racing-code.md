@@ -8,6 +8,8 @@ maxReviewRounds: 2
 maxStageRepeats: 3
 workBranch: <workBranch>
 # laneDir: .worktrees        # 或 branch（目录即分支名，见 skill §5）
+# 路由：provider/model → 聚焦执行走 subagent；需要人和模型合作且已装 guild 插件时发布委托（skill §4）
+#       subsession → guild 委托；session → 当前会话
 models:
   clarify: session
   design: session
@@ -78,7 +80,8 @@ flowchart TD
 ### clarify
 逐条确认需求，明确本次改动涉及**哪些工作区/模块**；产出需求清单、可判定的验收标准、工作区清单。
 需求有歧义先过 `grilling`（设计树 + 轮次前沿、每题带推荐答案、事实自查，只把决策交给用户）；
-需要用户拍板的问题由主会话发起 `ask_user_question`。不得把未确认的假设写成验收标准。
+需要用户拍板的问题由承接该阶段的会话发起 `ask_user_question`（阶段在 guild 委托会话内就问，
+主会话不重复问；流程图另有用户关口时按关口节点处理）。不得把未确认的假设写成验收标准。
 
 ### design
 对每个涉及的工作区做技术设计，并按本 skill §2.1 的范围把**契约直接落为源码**的接口与类型定义
